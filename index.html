@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database Normalization – Session Notes</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3FBF5;--ink:#14301F;--mut:#4d6b58;--g:#2E9E5B;--gl:#DFF5E6;--c1:#3B82F6;--c2:#F59E0B;--c3:#8B5CF6;--cb:#EC4899;--c4:#0D9488;--c5:#0369A1;--red:#EF4444;--card:#fff;--line:#cfe8d7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Nunito,system-ui,sans-serif}
+header{background:linear-gradient(120deg,#DFF5E6,#fff 60%);padding:32px 20px 20px;border-bottom:3px solid var(--g)}
+.wrap{max-width:1000px;margin:auto}
+h1{margin:0 0 6px;font-size:clamp(26px,5vw,42px);font-weight:800}
+header p{margin:0;color:var(--mut)}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.badge{padding:4px 14px;border-radius:99px;color:#fff;font-weight:800;font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
+nav button{border:2px solid var(--line);background:#fff;border-radius:99px;padding:6px 16px;font:700 14px Nunito,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}
+nav button:hover{border-color:var(--g)}
+nav button.on{background:var(--c);border-color:var(--c);color:#fff}
+nav button:focus-visible,.btn:focus-visible,.opt:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+main{padding:22px 16px 60px}
+.pane{display:none}.pane.on{display:block}
+h2{font-size:28px;margin:6px 0 4px;color:var(--c)}
+h3{margin:20px 0 8px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0}
+.rule{border-left:8px solid var(--c);background:#fff;border-radius:12px;padding:12px 16px;margin:14px 0;font-weight:600;font-size:17px;box-shadow:0 2px 0 var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.ts{overflow-x:auto;margin:8px 0}
+table.t{border-collapse:separate;border-spacing:0;font-size:14px;min-width:300px;border-radius:10px;overflow:hidden;border:2px solid var(--c)}
+.t th{background:var(--c);color:#fff;padding:7px 12px;text-align:left}
+.t th.k{text-decoration:underline}
+.t td{padding:6px 12px;border-top:1px solid var(--line);background:#fff}
+.t td.hl{background:#fee2e2;box-shadow:inset 0 0 0 2px var(--red);font-weight:700}
+.t tr.bad td{background:#fee2e2;text-decoration:line-through;text-decoration-color:var(--red)}
+.t tr.ghost td{background:#fff7ed;color:var(--red);font-weight:800;border-top:2px dashed var(--red)}
+.cap{font-weight:800;margin:10px 0 0;font-size:15px}
+.btn{background:var(--c,var(--g));color:#fff;border:0;border-radius:12px;padding:9px 18px;font:800 15px Nunito,sans-serif;cursor:pointer;margin:4px 6px 4px 0}
+.btn:hover{filter:brightness(1.08)}
+.after{display:none;animation:pop .35s ease}
+.shown .after{display:block}.shown .before{opacity:.55}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.say{background:#fff;border:2px dashed var(--c);border-radius:12px;padding:10px 14px;margin-top:10px;min-height:48px}
+.tag{display:inline-block;padding:1px 10px;border-radius:8px;color:#fff;font-weight:800;font-size:13px}
+.try{background:var(--gl);border-radius:14px;padding:14px 18px;margin:16px 0}
+.try details{margin-top:6px}.try summary{cursor:pointer;font-weight:800;color:var(--g)}
+svg{max-width:100%;height:auto;display:block;margin:8px auto}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:9px 14px;margin:6px 0;font:600 15px Nunito,sans-serif;cursor:pointer;color:var(--ink)}
+.opt:hover{border-color:var(--g)}.opt.ok{background:#d1fae5;border-color:var(--g)}.opt.no{background:#fee2e2;border-color:var(--red)}
+.cs{width:100%;border-collapse:collapse;font-size:14px}.cs th,.cs td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}.cs th{color:#fff}
+.mnemonic{text-align:center;font-size:20px;font-weight:800;padding:14px;background:#fff;border:3px solid var(--g);border-radius:16px;margin:18px 0}
+.steps{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.steps span{padding:6px 14px;border-radius:99px;color:#fff;font-weight:800}
+@media (prefers-reduced-motion:reduce){.after{animation:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>🗂️ Database Normalization</h1>
+<p>Stop storing the same fact twice – a hands-on session with one running example.</p>
+<div class="badges"><span class="badge" style="background:var(--c1)">1NF</span><span class="badge" style="background:var(--c2)">2NF</span><span class="badge" style="background:var(--c3)">3NF</span><span class="badge" style="background:var(--cb)">BCNF</span><span class="badge" style="background:var(--c4)">4NF</span><span class="badge" style="background:var(--c5)">5NF</span></div>
+</div></header>
+<nav><div class="wrap" id="nav"></div></nav>
+<main><div class="wrap" id="panes">
+
+<section class="pane" id="p-intro" data-name="Why normalize" data-c="#2E9E5B" style="--c:#2E9E5B">
+<h2>Why normalize?</h2>
+<p><b>Normalization</b> is organizing tables so every fact is stored <b>once</b>, in the <b>right place</b>. It removes redundancy and prevents three classic bugs called <i>anomalies</i>.</p>
+<div class="card"><b>Our running example:</b> one flat table that tracks student enrollments, courses and mentors. 🔑 marks the key columns. Click a button to see what breaks.</div>
+<div id="anomT"></div>
+<button class="btn" data-a="i" style="--c:var(--c1)">➕ Insert anomaly</button>
+<button class="btn" data-a="u" style="--c:var(--c2)">✏️ Update anomaly</button>
+<button class="btn" data-a="d" style="--c:var(--red)">🗑️ Delete anomaly</button>
+<div class="say" id="anomTxt">Pick an anomaly above to see it on the table.</div>
+<h3>The road ahead</h3>
+<div class="steps"><span style="background:var(--red)">Messy table</span>→<span style="background:var(--c1)">1NF</span>→<span style="background:var(--c2)">2NF</span>→<span style="background:var(--c3)">3NF</span>→<span style="background:var(--cb)">BCNF</span>→<span style="background:var(--c4)">4NF</span>→<span style="background:var(--c5)">5NF</span></div>
+<div class="mnemonic">“The key, the whole key, and nothing but the key – so help me Codd.”</div>
+<div class="grid">
+<div class="card"><b>Key</b><br>A column (or set) that uniquely identifies a row.</div>
+<div class="card"><b>Functional dependency (FD)</b><br>A → B means: if you know A, you know exactly one B. (StudentID → Student)</div>
+<div class="card"><b>Prime attribute</b><br>A column that belongs to some candidate key.</div>
+</div>
+</section>
+
+<section class="pane" id="p-o" data-name="Objectives &amp; importance" data-c="#2E9E5B" style="--c:#2E9E5B">
+<h2>Main objectives of normalization</h2>
+<div class="grid" id="obj"></div>
+<h2 style="margin-top:28px">Why is normalization important?</h2>
+<div class="card"><b>See it in action:</b> Ravi changes his email. How many places must we fix?</div>
+<button class="btn" data-m="f" style="--c:var(--red)">📄 One flat table</button>
+<button class="btn" data-m="n" style="--c:var(--g)">🧩 Normalized (3NF)</button>
+<div id="demoT"></div>
+<div class="say" id="demoTxt">Pick a design above.</div>
+<div class="grid" id="imp" style="margin-top:14px"></div>
+<div class="mnemonic">Normalize to keep data <u>consistent</u>. Denormalize <u>deliberately</u> when read speed matters more.</div>
+</section>
+
+<section class="pane" id="p-1" data-name="1NF" data-c="#3B82F6" style="--c:#3B82F6">
+<h2>First Normal Form (1NF)</h2>
+<div class="rule">Every cell holds <u>one atomic value</u>. No lists, no repeating columns, and every row is uniquely identifiable.</div>
+<div class="shown-wrap" id="w1">
+<div class="before"><p class="cap">❌ Before: lists crammed in cells</p><div id="t1b"></div></div>
+<button class="btn" data-w="w1">✨ Apply 1NF</button>
+<div class="after"><p class="cap">✅ After 1NF: one value per cell, key = (StudentID, CourseID)</p><div id="t1a"></div></div>
+</div>
+<div id="s1"></div>
+<div class="try"><b>🙋 Your turn:</b> A <code>Phone</code> column holds “98400, 98401”. How do you fix it?
+<details><summary>Reveal answer</summary>Make a separate row per phone (or a <code>StudentPhones(StudentID, Phone)</code> table). Never store lists in one cell, and avoid <code>Phone1, Phone2, Phone3</code> columns.</details></div>
+</section>
+
+<section class="pane" id="p-2" data-name="2NF" data-c="#F59E0B" style="--c:#F59E0B">
+<h2>Second Normal Form (2NF)</h2>
+<div class="rule">Already in 1NF, and <u>no partial dependencies</u>: every non-key column depends on the <b>whole</b> composite key, not just part of it.</div>
+<p>Our key is <b>(StudentID, CourseID)</b>. But <i>Student</i> depends only on StudentID, and <i>Course, Mentor</i> depend only on CourseID. Those are partial dependencies.</p>
+<div id="s2"></div>
+<div id="w2" class="shown-wrap">
+<button class="btn" data-w="w2">✂️ Apply 2NF</button>
+<div class="after"><p class="cap">✅ Split into three tables</p>
+<div class="grid"><div><p class="cap">Students</p><div id="t2a"></div></div><div><p class="cap">Courses</p><div id="t2b"></div></div><div><p class="cap">Enrollments</p><div id="t2c"></div></div></div>
+<p>Asha’s name now lives in <b>one</b> row. Enrollments is the place for facts about the pair, like grade or date.</p></div>
+</div>
+<div class="card">💡 If a table has a <b>single-column key</b>, partial dependencies are impossible, so it is automatically in 2NF.</div>
+<div class="try"><b>🙋 Your turn:</b> <code>OrderItems(OrderID, ProductID, ProductName, Qty)</code>. Which column breaks 2NF?
+<details><summary>Reveal answer</summary><code>ProductName</code> depends only on ProductID. Move it to <code>Products(ProductID, ProductName)</code>. Qty needs both keys, so it stays.</details></div>
+</section>
+
+<section class="pane" id="p-3" data-name="3NF" data-c="#8B5CF6" style="--c:#8B5CF6">
+<h2>Third Normal Form (3NF)</h2>
+<div class="rule">Already in 2NF, and <u>no transitive dependencies</u>: non-key columns must not depend on other non-key columns.</div>
+<p>In <b>Courses</b>, <i>Mentor email</i> depends on <i>Mentor</i>, which depends on CourseID. If Ravi changes his email, every Ravi course must change.</p>
+<div id="s3"></div>
+<div id="w3" class="shown-wrap">
+<div class="before"><p class="cap">❌ Courses (from 2NF)</p><div id="t3b"></div></div>
+<button class="btn" data-w="w3">🧩 Apply 3NF</button>
+<div class="after"><p class="cap">✅ Mentor facts get their own table</p>
+<div class="grid"><div><p class="cap">Courses</p><div id="t3a"></div></div><div><p class="cap">Mentors</p><div id="t3c"></div></div></div></div>
+</div>
+<div class="try"><b>🙋 Your turn:</b> <code>Employee(EmpID, Name, DeptID, DeptName)</code>. What is the transitive chain?
+<details><summary>Reveal answer</summary>EmpID → DeptID → DeptName. Create <code>Department(DeptID, DeptName)</code> and keep only DeptID in Employee.</details></div>
+</section>
+
+<section class="pane" id="p-b" data-name="BCNF" data-c="#EC4899" style="--c:#EC4899">
+<h2>Boyce–Codd Normal Form (BCNF)</h2>
+<div class="rule">For every functional dependency <b>X → Y</b>, X must be a <u>candidate key</u>. Stricter 3NF: even prime attributes can’t depend on a non-key.</div>
+<p>New scenario: each <b>teacher teaches exactly one subject</b>, and a student has one teacher per subject. Key is (Student, Subject), but <b>Teacher → Subject</b> and Teacher is not a key.</p>
+<div id="sb"></div>
+<div id="wb" class="shown-wrap">
+<div class="before"><p class="cap">❌ Teaching(Student, Subject, Teacher)</p><div id="tbb"></div></div>
+<button class="btn" data-w="wb">🔨 Apply BCNF</button>
+<div class="after"><p class="cap">✅ Decompose on the offending dependency</p>
+<div class="grid"><div><p class="cap">TeacherSubject</p><div id="tba"></div></div><div><p class="cap">StudentTeacher</p><div id="tbc"></div></div></div>
+<p>Now “Ravi teaches DB” is stored once. Trade-off: BCNF decomposition can lose the ability to enforce some dependencies without a join, so 3NF is often the practical stopping point.</p></div>
+</div>
+</section>
+
+<section class="pane" id="p-4" data-name="4NF" data-c="#0D9488" style="--c:#0D9488">
+<h2>Fourth Normal Form (4NF)</h2>
+<div class="rule">Already in BCNF, and <u>no non-trivial multi-valued dependencies</u> (MVD). Two independent lists about the same entity must not share a table.</div>
+<p><b>A →→ B</b> means: each A has a <i>set</i> of B values, independent of every other column. A student has a set of skills and a set of languages, and the two have nothing to do with each other. All three columns form the key, so there is no functional dependency and the table is already in BCNF, yet it is full of redundancy.</p>
+<div id="s4"></div>
+<div id="w4" class="shown-wrap">
+<div class="before"><p class="cap">❌ StudentProfile(Student, Skill, Language): every skill × every language</p><div id="t4b"></div>
+<p>Adding Asha’s new skill <i>Tableau</i> means adding <b>2 rows</b> (one per language). Forget one and the data is inconsistent.</p></div>
+<button class="btn" data-w="w4">✂️ Apply 4NF</button>
+<div class="after"><p class="cap">✅ One table per independent fact</p>
+<div class="grid"><div><p class="cap">StudentSkill</p><div id="t4a"></div></div><div><p class="cap">StudentLanguage</p><div id="t4c"></div></div></div>
+<p>A new skill is now <b>one row</b>, and skills and languages change independently.</p></div>
+</div>
+<div class="try"><b>🙋 Your turn:</b> <code>Person(Name, Phone, Email)</code> where a person has several phones and several emails, unrelated to each other. What do you do?
+<details><summary>Reveal answer</summary>Split into <code>PersonPhone(Name, Phone)</code> and <code>PersonEmail(Name, Email)</code>.</details></div>
+</section>
+
+<section class="pane" id="p-5" data-name="5NF" data-c="#0369A1" style="--c:#0369A1">
+<h2>Fifth Normal Form (5NF / PJNF)</h2>
+<div class="rule">Already in 4NF, and <u>no join dependency</u> that isn’t implied by a candidate key. If a table can be rebuilt <b>losslessly</b> by joining smaller tables, split it.</div>
+<p><b>Business rule:</b> a trainer is certified for a topic, a topic runs in a batch, and a trainer is assigned to a batch. Whenever <b>all three</b> facts hold, the trainer teaches that topic in that batch. The three-column table below is just the combination of three pairwise facts.</p>
+<div id="s5"></div>
+<div id="w5" class="shown-wrap">
+<div class="before"><p class="cap">❌ Teaching(Trainer, Topic, Batch): no FD, no MVD, still redundant</p><div id="t5b"></div></div>
+<button class="btn" data-w="w5">🔺 Apply 5NF</button>
+<div class="after"><p class="cap">✅ Three binary tables</p>
+<div class="grid"><div><p class="cap">TrainerTopic</p><div id="t5a"></div></div><div><p class="cap">TopicBatch</p><div id="t5c"></div></div><div><p class="cap">TrainerBatch</p><div id="t5d"></div></div></div>
+<p>Join all three and you get <b>exactly the original 4 rows</b>: nothing lost, nothing extra (a <i>lossless join</i>).</p></div>
+</div>
+<div class="card">⚠️ Only split if the business rule truly holds. Otherwise joining back creates <b>spurious rows</b>. 5NF cases are rare, and most real schemas stop at 3NF or BCNF.</div>
+</section>
+
+<section class="pane" id="p-q" data-name="Practice quiz" data-c="#2E9E5B" style="--c:#2E9E5B">
+<h2>Practice quiz</h2>
+<div id="quiz"></div>
+<div class="say" id="score">Score: 0 / 8</div>
+</section>
+
+<section class="pane" id="p-s" data-name="Cheat sheet" data-c="#2E9E5B" style="--c:#2E9E5B">
+<h2>Cheat sheet</h2>
+<div class="ts"><table class="cs">
+<tr><th style="background:var(--g)">Form</th><th style="background:var(--g)">Requirement</th><th style="background:var(--g)">Removes</th><th style="background:var(--g)">Fix</th></tr>
+<tr><td><span class="tag" style="background:var(--c1)">1NF</span></td><td>Atomic cells, unique rows</td><td>Lists, repeating groups</td><td>One value per cell</td></tr>
+<tr><td><span class="tag" style="background:var(--c2)">2NF</span></td><td>1NF + no partial dependency</td><td>Facts about part of a key</td><td>Split by key part</td></tr>
+<tr><td><span class="tag" style="background:var(--c3)">3NF</span></td><td>2NF + no transitive dependency</td><td>Non-key → non-key</td><td>Move to own table</td></tr>
+<tr><td><span class="tag" style="background:var(--cb)">BCNF</span></td><td>Every determinant is a candidate key</td><td>Prime attribute depending on a non-key</td><td>Decompose on the FD</td></tr>
+<tr><td><span class="tag" style="background:var(--c4)">4NF</span></td><td>BCNF + no multi-valued dependency</td><td>Independent lists sharing a table</td><td>One table per list</td></tr>
+<tr><td><span class="tag" style="background:var(--c5)">5NF</span></td><td>4NF + no join dependency outside keys</td><td>Redundancy only a join reveals</td><td>Split into tables that join back losslessly</td></tr>
+</table></div>
+<h3>Practical advice</h3>
+<div class="grid">
+<div class="card">✅ <b>OLTP apps</b> (orders, enrollments): normalize to 3NF.</div>
+<div class="card">📊 <b>Analytics and BI</b>: denormalize on purpose (star schema, wide tables) for fewer joins and faster dashboards.</div>
+<div class="card">⚠️ <b>Over-normalizing</b> means many joins and slower reads. Normalize to remove anomalies, not for its own sake.</div>
+</div>
+<div class="mnemonic">1NF: atomic · 2NF: whole key · 3NF: nothing but the key · BCNF: every determinant is a key · 4NF: one independent list per table · 5NF: split only if the join is lossless</div>
+</section>
+
+</div></main>
+<script>
+const $=s=>document.querySelector(s);
+const T=(h,r,o={})=>{const K=o.key||[],H=o.hl;return '<div class="ts"><table class="t"><tr>'+h.map((x,i)=>`<th class="${K.includes(i)?'k':''}">${K.includes(i)?'🔑 ':''}${x}</th>`).join('')+'</tr>'+r.map((row,ri)=>`<tr class="${(o.rc||{})[ri]||''}">`+row.map((c,ci)=>`<td class="${H&&H.r.includes(ri)&&H.c.includes(ci)?'hl':''}">${c}</td>`).join('')+'</tr>').join('')+'</table></div>'};
+const box=(x,y,w,t,c)=>`<rect x="${x}" y="${y}" width="${w}" height="34" rx="9" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="2"/><text x="${x+w/2}" y="${y+22}" text-anchor="middle" font-size="13" font-weight="800" fill="#14301F">${t}</text>`;
+const arr=(x1,y1,x2,y2,c,l)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="3" marker-end="url(#m${c.slice(1)})"/>`+(l?`<text x="${(x1+x2)/2+8}" y="${(y1+y2)/2-4}" font-size="12" font-weight="800" fill="${c}">${l}</text>`:'');
+const svg=(w,h,c,body)=>`<svg viewBox="0 0 ${w} ${h}" width="${w}" role="img"><defs><marker id="m${c.slice(1)}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="${c}"/></marker></defs>${body}</svg>`;
+const R=[['S1','Asha','C1','Python','Ravi','ravi@x.com'],['S1','Asha','C2','SQL','Meena','meena@x.com'],['S2','Bilal','C1','Python','Ravi','ravi@x.com'],['S3','Chitra','C3','Tableau','Dev','dev@x.com']];
+const H=['StudentID','Student','CourseID','Course','Mentor','Mentor email'],KEY=[0,2];
+
+/* nav + panes */
+const nav=$('#nav');
+document.querySelectorAll('.pane').forEach((p,i)=>{const b=document.createElement('button');b.textContent=p.dataset.name;b.style.setProperty('--c',p.dataset.c);b.onclick=()=>show(p.id);b.dataset.id=p.id;nav.append(b)});
+function show(id){document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===id));nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));scrollTo({top:0,behavior:'smooth'});location.hash=id}
+document.addEventListener('click',e=>{const b=e.target,w=b.dataset&&b.dataset.w;if(!w)return;if(!b.dataset.t)b.dataset.t=b.textContent;const el=$('#'+w);el.classList.toggle('shown');b.textContent=el.classList.contains('shown')?'↩️ Reset':b.dataset.t});
+
+/* anomalies */
+const A={
+i:[T(H,[...R,['NULL','NULL','C4','ML','Nila','nila@x.com']],{key:KEY,rc:{4:'ghost'}}),'<b>Insert anomaly:</b> to add the new course <i>ML</i> with mentor Nila, we need a StudentID, because it is part of the key. A course can’t exist until someone enrolls.'],
+u:[T(H,R,{key:KEY,hl:{r:[0,2],c:[5]}}),'<b>Update anomaly:</b> Ravi’s email is stored in <b>2 rows</b>. Update one and forget the other, and the database now disagrees with itself.'],
+d:[T(H,R,{key:KEY,rc:{3:'bad'}}),'<b>Delete anomaly:</b> Chitra drops out and her row is deleted. We also <b>lose the Tableau course and mentor Dev</b>, because they only existed in that row.']};
+$('#anomT').innerHTML=T(H,R,{key:KEY});
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const[a,t]=A[b.dataset.a];$('#anomT').innerHTML=a;$('#anomTxt').innerHTML=t});
+
+/* 1NF */
+$('#t1b').innerHTML=T(['StudentID','Student','Courses','Mentors','Mentor emails'],[['S1','Asha','Python, SQL','Ravi, Meena','ravi@x.com, meena@x.com'],['S2','Bilal','Python','Ravi','ravi@x.com'],['S3','Chitra','Tableau','Dev','dev@x.com']],{key:[0],hl:{r:[0],c:[2,3,4]}});
+$('#t1a').innerHTML=T(H,R,{key:KEY});
+$('#s1').innerHTML=svg(560,90,'#3B82F6',box(10,28,150,'Python, SQL','#EF4444')+arr(165,45,270,45,'#3B82F6','split')+box(280,6,120,'Python','#2E9E5B')+box(280,50,120,'SQL','#2E9E5B')+`<text x="420" y="50" font-size="13" font-weight="700" fill="#14301F">one value per cell ✔</text>`);
+
+/* 2NF */
+$('#s2').innerHTML=svg(560,150,'#F59E0B',`<rect x="20" y="4" width="320" height="52" rx="12" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="6 4"/><text x="30" y="20" font-size="11" font-weight="800" fill="#b45309">composite key</text>`+box(30,22,130,'StudentID','#F59E0B')+box(200,22,130,'CourseID','#F59E0B')+arr(95,58,95,100,'#EF4444','partial')+arr(265,58,265,100,'#EF4444','partial')+box(30,102,130,'Student','#EF4444')+box(200,102,160,'Course, Mentor…','#EF4444')+box(400,102,140,'Grade ✔ needs both','#2E9E5B'));
+$('#t2a').innerHTML=T(['StudentID','Student'],[['S1','Asha'],['S2','Bilal'],['S3','Chitra']],{key:[0]});
+$('#t2b').innerHTML=T(['CourseID','Course','Mentor','Mentor email'],[['C1','Python','Ravi','ravi@x.com'],['C2','SQL','Meena','meena@x.com'],['C3','Tableau','Dev','dev@x.com']],{key:[0]});
+$('#t2c').innerHTML=T(['StudentID','CourseID'],[['S1','C1'],['S1','C2'],['S2','C1'],['S3','C3']],{key:[0,1]});
+
+/* 3NF */
+$('#s3').innerHTML=svg(560,90,'#8B5CF6',box(10,28,120,'CourseID','#8B5CF6')+arr(135,45,215,45,'#2E9E5B','')+box(220,28,120,'Mentor','#F59E0B')+arr(345,45,425,45,'#EF4444','transitive')+box(430,28,120,'Mentor email','#EF4444'));
+$('#t3b').innerHTML=T(['CourseID','Course','Mentor','Mentor email'],[['C1','Python','Ravi','ravi@x.com'],['C2','SQL','Meena','meena@x.com'],['C3','Tableau','Dev','dev@x.com']],{key:[0],hl:{r:[0,1,2],c:[3]}});
+$('#t3a').innerHTML=T(['CourseID','Course','MentorID'],[['C1','Python','M1'],['C2','SQL','M2'],['C3','Tableau','M3']],{key:[0]});
+$('#t3c').innerHTML=T(['MentorID','Mentor','Email'],[['M1','Ravi','ravi@x.com'],['M2','Meena','meena@x.com'],['M3','Dev','dev@x.com']],{key:[0]});
+
+/* BCNF */
+$('#sb').innerHTML=svg(560,100,'#EC4899',box(10,30,120,'Teacher','#EC4899')+arr(135,47,225,47,'#EC4899','determines')+box(230,30,120,'Subject','#8B5CF6')+`<text x="370" y="40" font-size="13" font-weight="800" fill="#EF4444">Teacher is not a key ✘</text><text x="370" y="60" font-size="12" fill="#14301F">key = (Student, Subject)</text>`);
+$('#tbb').innerHTML=T(['Student','Subject','Teacher'],[['Asha','DB','Ravi'],['Asha','Python','Meena'],['Bilal','DB','Ravi'],['Chitra','DB','Kumar']],{key:[0,1],hl:{r:[0,2],c:[1,2]}});
+$('#tba').innerHTML=T(['Teacher','Subject'],[['Ravi','DB'],['Meena','Python'],['Kumar','DB']],{key:[0]});
+$('#tbc').innerHTML=T(['Student','Teacher'],[['Asha','Ravi'],['Asha','Meena'],['Bilal','Ravi'],['Chitra','Kumar']],{key:[0,1]});
+
+/* objectives + importance */
+const OB=[['🧹','Eliminate redundancy','Store each fact exactly once.','#3B82F6'],['🛡️','Remove anomalies','Insert, update and delete behave without side effects.','#F59E0B'],['✅','Protect data integrity','One source of truth, enforced by primary and foreign keys.','#2E9E5B'],['🧱','Organize logically','One table = one subject: students, courses, mentors.','#8B5CF6'],['🔧','Simplify maintenance','Change a fact in a single place.','#EC4899'],['🌱','Keep design flexible','Add new attributes or entities without restructuring.','#0D9488'],['💾','Save storage','Less repeated text, smaller tables and indexes at scale.','#0369A1']];
+const IM=[['📊','Trustworthy analytics and ML','Duplicate or conflicting records skew counts, averages and training data.','#3B82F6'],['⚡','Safer, faster writes','An update touches one row instead of many, with less locking.','#F59E0B'],['🔐','Stronger integrity','Constraints guard the rules, so bad data is rejected at the door.','#2E9E5B'],['🤝','Clearer communication','A clean schema documents the business: teams read it the same way.','#8B5CF6'],['📈','Scales with growth','Redundancy compounds as data grows; normalized designs stay manageable.','#EC4899'],['⚖️','Know the trade-off','More joins can slow reads, so denormalize on purpose for reporting.','#0D9488']];
+const cardH=a=>a.map(o=>`<div class="card" style="border-color:${o[3]}"><div style="font-size:26px">${o[0]}</div><b style="color:${o[3]}">${o[1]}</b><br>${o[2]}</div>`).join('');
+$('#obj').innerHTML=cardH(OB);$('#imp').innerHTML=cardH(IM);
+const MEN=T(['MentorID','Mentor','Email'],[['M1','Ravi','<b>ravi@new.com</b>'],['M2','Meena','meena@x.com'],['M3','Dev','dev@x.com']],{key:[0],hl:{r:[0],c:[2]}});
+const D={f:[T(H,R.map((r,i)=>i%2==0&&r[4]=='Ravi'?[...r.slice(0,5),'<b>ravi@new.com</b>']:r),{key:KEY,hl:{r:[0,2],c:[5]}}),'<b>2 rows</b> to change here. In a real table with thousands of Ravi enrollments, thousands of rows, and missing even one leaves two different emails for the same person.'],n:[MEN,'<b>1 row</b> to change. Every course points to Ravi by MentorID, so all of them see the new email automatically.']};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const[t,x]=D[b.dataset.m];$('#demoT').innerHTML=t;$('#demoTxt').innerHTML=x});
+
+/* 4NF */
+$('#s4').innerHTML=svg(560,130,'#0D9488',box(210,6,140,'Student','#0D9488')+arr(250,42,110,88,'#0D9488','')+arr(310,42,450,88,'#0D9488','')+box(40,92,140,'Skills (set)','#F59E0B')+box(380,92,140,'Languages (set)','#8B5CF6')+`<text x="205" y="112" font-size="13" font-weight="800" fill="#EF4444">independent ✘ shared table</text>`);
+$('#t4b').innerHTML=T(['Student','Skill','Language'],[['Asha','Python','English'],['Asha','Python','Malayalam'],['Asha','SQL','English'],['Asha','SQL','Malayalam'],['Bilal','Python','English']],{key:[0,1,2],hl:{r:[0,1,2,3],c:[0]}});
+$('#t4a').innerHTML=T(['Student','Skill'],[['Asha','Python'],['Asha','SQL'],['Bilal','Python']],{key:[0,1]});
+$('#t4c').innerHTML=T(['Student','Language'],[['Asha','English'],['Asha','Malayalam'],['Bilal','English']],{key:[0,1]});
+
+/* 5NF */
+const ln=(x1,y1,x2,y2,l,tx,ty)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#0369A1" stroke-width="3"/><text x="${tx}" y="${ty}" font-size="12" font-weight="800" fill="#0369A1">${l}</text>`;
+$('#s5').innerHTML=svg(560,150,'#0369A1',ln(140,27,420,27,'certified for',245,20)+ln(100,44,235,105,'assigned to',90,90)+ln(460,44,325,105,'runs in',410,90)+box(20,10,120,'Trainer','#0369A1')+box(420,10,120,'Topic','#0369A1')+box(220,108,120,'Batch','#0369A1'));
+$('#t5b').innerHTML=T(['Trainer','Topic','Batch'],[['Ravi','SQL','B1'],['Ravi','SQL','B2'],['Ravi','Python','B1'],['Meena','SQL','B1']],{key:[0,1,2]});
+$('#t5a').innerHTML=T(['Trainer','Topic'],[['Ravi','SQL'],['Ravi','Python'],['Meena','SQL']],{key:[0,1]});
+$('#t5c').innerHTML=T(['Topic','Batch'],[['SQL','B1'],['SQL','B2'],['Python','B1']],{key:[0,1]});
+$('#t5d').innerHTML=T(['Trainer','Batch'],[['Ravi','B1'],['Ravi','B2'],['Meena','B1']],{key:[0,1]});
+
+/* quiz */
+const Q=[
+['A cell contains “Python, SQL”. Which form is violated?',['1NF','2NF','3NF','BCNF'],0,'Cells must be atomic: one value each.'],
+['Key is (OrderID, ProductID) and ProductName depends only on ProductID. Violation?',['1NF','2NF','3NF','None'],1,'That is a partial dependency, so 2NF is violated.'],
+['EmpID → DeptID and DeptID → DeptName, all in Employee. Violation?',['1NF','2NF','3NF','None'],2,'EmpID → DeptName is transitive, a 3NF problem.'],
+['A table with a single-column primary key already in 1NF is automatically in…',['2NF','3NF','BCNF','Nothing'],0,'Partial dependencies need a composite key, so 2NF holds.'],
+['BCNF demands that for every FD X → Y…',['Y is a primary key','X is a candidate key','X is atomic','Y is unique'],1,'Every determinant must be a candidate key.'],
+['Which is a real downside of heavy normalization?',['More redundancy','Update anomalies','More joins on reads','Lost keys'],2,'Splitting tables means joining them back for queries.'],
+['A student’s skills and languages are independent lists stored in one table, all columns as key. Which form is violated?',['3NF','BCNF','4NF','5NF'],2,'Independent multi-valued facts break 4NF (a multi-valued dependency).'],
+['A table has no FD or MVD problems, yet equals the lossless join of three smaller tables. Which form applies?',['2NF','4NF','BCNF','5NF'],3,'A join dependency not implied by keys is a 5NF issue.']];
+let sc=0,done=0;
+$('#quiz').innerHTML=Q.map((q,i)=>`<div class="card"><b>${i+1}. ${q[0]}</b>${q[1].map((o,j)=>`<button class="opt" data-q="${i}" data-j="${j}">${o}</button>`).join('')}<div class="why" id="y${i}"></div></div>`).join('');
+$('#quiz').onclick=e=>{const b=e.target.closest('.opt');if(!b||b.parentNode.dataset.d)return;const i=+b.dataset.q,j=+b.dataset.j,ok=j===Q[i][2];b.parentNode.dataset.d=1;b.classList.add(ok?'ok':'no');if(!ok)b.parentNode.querySelectorAll('.opt')[Q[i][2]].classList.add('ok');$('#y'+i).textContent=(ok?'✅ ':'❌ ')+Q[i][3];sc+=ok;done++;$('#score').textContent=`Score: ${sc} / ${Q.length}`+(done===Q.length?(sc>=5?' 🎉 Excellent!':' – review the notes and try again.'):'')};
+
+show(location.hash.slice(1)&&$(location.hash)?location.hash.slice(1):'p-intro');
+</script>
+</body>
+</html>
